@@ -2,6 +2,10 @@
   "name": "workflow-migrator",
   "version": "1.1.18",
   "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "test": "node --test src/workflowGeneration.test.js"
+  },
   "license": "MIT",
   "private": true,
   "devDependencies": {
