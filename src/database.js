@@ -64,8 +64,46 @@ export async function getWorkflowsFromDb() {
     })) };
   } catch (error) {
     console.error("Erreur lors de la récupération des workflows", error);
+    throw error;
   }
 } 
+
+// Charge uniquement les workflows sélectionnés afin que la génération ne puisse
+// pas modifier implicitement d'autres lignes.
+export async function getWorkflowsByIds(workflowIds) {
+  if (!Array.isArray(workflowIds) || workflowIds.length === 0) {
+    return [];
+  }
+
+  const placeholders = workflowIds.map(() => '?').join(', ');
+  const query = `SELECT * FROM workflows WHERE workflow_id_a IN (${placeholders})`;
+  const result = await sql.prepare(query).bindParams(...workflowIds).execute();
+  return result.rows;
+}
+
+export async function getFieldMappingsForGeneration() {
+  // Les correspondances incomplètes sont également retournées : le moteur
+  // pourra ainsi bloquer un script qui mentionne un champ encore non associé.
+  const result = await sql.prepare(`
+    SELECT field_id_a, field_id_b
+    FROM field_mappings
+  `).execute();
+
+  return result.rows.map((row) => ({
+    sourceId: row.field_id_a,
+    targetId: row.field_id_b,
+  }));
+}
+
+export async function saveGeneratedTargetWorkflow(sourceWorkflowId, targetWorkflowId, transitions) {
+  await sql.prepare(`
+    UPDATE workflows
+    SET workflow_id_b = ?, workflow_transitions_target = ?
+    WHERE workflow_id_a = ?
+  `)
+    .bindParams(targetWorkflowId, JSON.stringify(transitions), sourceWorkflowId)
+    .execute();
+}
 
 export async function getFields() {
     try {

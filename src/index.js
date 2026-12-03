@@ -4,13 +4,14 @@ import { startSyncHandler, checkSyncStatusHandler, syncFieldsFromDistantSite } f
 import { receiveData } from './receiveData';
 import { getActiveConnection } from './utilities';
 import { getFields, applyMigrations } from './database';
-import { getWorkflows, hasOnresolveElement } from './workflows';
+import { generateTargetWorkflows, getWorkflows, hasOnresolveElement } from './workflows';
 import { getAllConnections, activateConnection, saveConnection, generateMyWebTriggerUrl } from './configuration';
 
 const resolver = new Resolver();
 
 resolver.define('hasOnresolveElement', hasOnresolveElement);
 resolver.define('getWorkflows', getWorkflows);
+resolver.define('generateTargetWorkflows', generateTargetWorkflows);
 resolver.define('createTables', applyMigrations);
 resolver.define('generateMyWebTriggerUrl', generateMyWebTriggerUrl);
 resolver.define('saveConnection', saveConnection);

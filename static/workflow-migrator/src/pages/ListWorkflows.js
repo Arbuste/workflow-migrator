@@ -51,7 +51,7 @@ function WorkflowRow({ workflow, selected, onToggle }) {
         )}
       </td>
       <td>
-        <button type="button">...</button>
+        {workflow.targetDescription ? "Version cible générée" : "À générer"}
       </td>
     </tr>
   );
@@ -152,8 +152,38 @@ function ListWorkflows() {
     }
 };
 
-  async function handleWorkflowGeneration(ids = []) {
-    return;
+  async function handleWorkflowGeneration() {
+    const workflowIds = Array.from(selectedIds);
+    if (workflowIds.length === 0) {
+      setError("Sélectionnez au moins un workflow à générer.");
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      const result = await invoke('generateTargetWorkflows', { workflowIds });
+      const generatedCount = result.generated?.length || 0;
+      const failures = result.failures || [];
+
+      if (generatedCount > 0) {
+        const workflows = await invoke('getWorkflows', {});
+        setAllWorkflows(workflows.values || []);
+        setSuccess(`${generatedCount} workflow(s) cible(s) généré(s) avec succès.`);
+      }
+
+      if (failures.length > 0) {
+        setError(failures
+          .map((failure) => `${failure.name} : ${failure.error}`)
+          .join(' — '));
+      }
+    } catch (generationError) {
+      console.error("Erreur lors de la génération des workflows cibles :", generationError);
+      setError(generationError.message || "Impossible de générer les workflows cibles.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   async function handleWorkflowMigration(ids = []) {
@@ -176,7 +206,7 @@ function ListWorkflows() {
             <button
             type="button"
             onClick={handleWorkflowGeneration}
-            disabled={loading}
+            disabled={loading || selectedIds.size === 0}
             style={{ marginLeft: '10px' }}>
               Générer les versions cibles
             </button>
@@ -189,6 +219,8 @@ function ListWorkflows() {
             </button>
             </>
           }
+          {error && <p>{error}</p>}
+          {success && <p>{success}</p>}
           {loading ? (
             <p>Loading workflows...</p>
           ) : (
@@ -199,7 +231,7 @@ function ListWorkflows() {
                 <th></th>
                 <th>Name</th>
                 <th>Projects</th>
-                <th>Actions</th>
+                <th>Génération</th>
               </tr>
             </thead>
             <tbody>
