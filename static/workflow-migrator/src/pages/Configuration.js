@@ -246,7 +246,7 @@ function Configuration() {
         <button
           type="button"
           onClick={handleAddConnectionClick}
-          style={{ backgroundColor: "blue" }}
+          style={{ backgroundColor: "red" }}
         >
           Ajouter une connexion
         </button>
